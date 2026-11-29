@@ -71,3 +71,52 @@ def enable_autostart() -> Path:
 def disable_autostart() -> list[Path]:
     from .. import autostart
     return autostart.disable("notch")
+
+
+# ---- remove / stop (works the same on every OS: the running notch polls a stop file) -------------
+
+def stop_file() -> Path:
+    return paths.home() / "notch.stop"
+
+
+def removed_marker() -> Path:
+    return paths.home() / "notch.removed"
+
+
+def is_running() -> bool:
+    lock = single_instance()
+    if lock is None:
+        return True
+    lock.close()
+    return False
+
+
+def request_stop(wait_s: float = 4.0) -> bool:
+    """Ask a running notch to close. Returns True if one was running and it closed."""
+    import time
+    if not is_running():
+        return False
+    stop_file().write_text("stop", encoding="utf-8")
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        if not is_running():
+            stop_file().unlink(missing_ok=True)
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def remove() -> dict:
+    """Close the notch, stop it opening on login, and remember the choice (install won't bring it back)."""
+    stopped = request_stop()
+    removed = disable_autostart()
+    removed_marker().write_text("removed by the user; `dinoguard notch` brings it back", encoding="utf-8")
+    return {"stopped": stopped, "login_entry_removed": bool(removed)}
+
+
+def is_removed() -> bool:
+    return removed_marker().exists()
+
+
+def unremove() -> None:
+    removed_marker().unlink(missing_ok=True)

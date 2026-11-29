@@ -75,6 +75,8 @@ def setup_notch() -> str:
     if why_not:
         return f"{WARN} notch skipped ({why_not}); start it later with `dinoguard notch --autostart`"
     from ..runner_ui import notch_os
+    if notch_os.is_removed():
+        return f"{OK} notch left off (you removed it); bring it back with `dinoguard notch --autostart`"
     try:
         where = notch_os.enable_autostart()
     except OSError as e:
@@ -106,7 +108,10 @@ def cmd_uninstall(args) -> int:
     if autostart.disable("daemon"):
         console.print(f"{OK} daemon no longer starts on login")
     if autostart.disable("notch"):
-        console.print(f"{OK} notch no longer opens on login (right-click it → Quit to close it now)")
+        console.print(f"{OK} notch no longer opens on login")
+    from ..runner_ui import notch_os
+    if notch_os.request_stop():
+        console.print(f"{OK} notch closed")
     return 0
 
 

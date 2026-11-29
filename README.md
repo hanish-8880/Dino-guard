@@ -15,6 +15,7 @@ Architecture inspired by FailproofAI. No code reused.
 pipx install dinoguard          # or: pip install dinoguard
 dinoguard install               # Claude Code hooks + fail-closed daemon + floating dino notch, both open on login
                                 #   (--no-notch to skip the notch; it's skipped automatically in CI / headless)
+dinoguard notch --remove        # don't want the dino? close it and keep it off (`dinoguard notch` brings it back)
 dinoguard runner                # dotted dino strip for a split pane
 dinoguard dashboard             # http://127.0.0.1:8030
 dinoguard demo                  # 60 s scripted risky session that shows every runner state

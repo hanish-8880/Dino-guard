@@ -42,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = _p(sub, "notch", "Floating always-on-top dino pill beside your apps", ops.cmd_notch)
     p.add_argument("--autostart", action="store_true", help="also open it when you log in")
     p.add_argument("--no-autostart", action="store_true", help="stop opening it on login")
+    p.add_argument("--remove", action="store_true",
+                   help="close it, stop opening it on login, and keep it off (even after `install`)")
     p.add_argument("--corner", choices=["bottom-left", "bottom-right", "top-center"])
     p.add_argument("--foreground", action="store_true", help="run in this process instead of the background")
     p.add_argument("--fps", type=int, default=20)

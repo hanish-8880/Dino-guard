@@ -285,3 +285,60 @@ def test_uninstall_removes_notch_login_entry(monkeypatch):
     autostart.enable("daemon", ["x"])
     assert main(["uninstall"]) == 0
     assert not autostart.is_enabled("notch") and not autostart.is_enabled("daemon")
+
+
+# ---- removing the notch (2026-11-30) ---------------------------------------------------------------------------
+
+def test_notch_remove_sticks_until_started_again(monkeypatch, capsys):
+    from dinoguard import autostart
+    from dinoguard.cli.core import setup_notch
+    from dinoguard.cli.main import main
+    _no_com(monkeypatch)
+    monkeypatch.setattr("dinoguard.cli.core.desktop_available", lambda: None)
+    autostart.enable("notch", notch_os.launch_args())
+    assert main(["notch", "--remove"]) == 0
+    out = capsys.readouterr().out
+    assert "stays off" in out and not autostart.is_enabled("notch") and notch_os.is_removed()
+    assert "left off" in setup_notch() and not autostart.is_enabled("notch")   # install respects the choice
+    assert main(["notch"]) == 0                                                  # starting it brings it back
+    assert not notch_os.is_removed()
+    assert "notch started" in setup_notch() and autostart.is_enabled("notch")
+
+
+def test_request_stop_closes_a_running_notch(monkeypatch):
+    import threading
+    import time
+    lock = notch_os.single_instance()                  # a "running" notch holds the lock...
+
+    def notch_side():                                  # ...and closes when it sees the stop file
+        for _ in range(100):
+            if notch_os.stop_file().exists():
+                lock.close()
+                return
+            time.sleep(0.02)
+    t = threading.Thread(target=notch_side)
+    t.start()
+    assert notch_os.request_stop(wait_s=4) is True
+    t.join()
+    assert not notch_os.stop_file().exists() and not notch_os.is_running()
+    assert notch_os.request_stop() is False           # nothing running: no stale stop file is left behind
+    assert not notch_os.stop_file().exists()
+
+
+def test_running_notch_obeys_stop_file_and_menu_remove(tk_root, monkeypatch):
+    from dinoguard import autostart
+    from dinoguard.runner_ui.notch import Notch
+    _no_com(monkeypatch)
+    n = Notch(tk_root, tail=_NoTail())
+    destroyed = []
+    monkeypatch.setattr(n.root, "destroy", lambda: destroyed.append(1))
+    n.frame_ms = 50
+    notch_os.stop_file().write_text("stop")
+    for _ in range(25):                                # the stop file is checked about once a second
+        n._loop()
+        if destroyed:
+            break
+    assert destroyed and not notch_os.stop_file().exists()
+    autostart.enable("notch", notch_os.launch_args())
+    n.remove()                                         # right-click → Remove
+    assert notch_os.is_removed() and not autostart.is_enabled("notch") and len(destroyed) == 2

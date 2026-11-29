@@ -35,6 +35,15 @@ def cmd_runner(args) -> int:
 
 def cmd_notch(args) -> int:
     from ..runner_ui import notch_model, notch_os
+    if args.remove:
+        res = notch_os.remove()
+        console.print(("✔ notch closed" if res["stopped"] else "notch was not running")
+                      + ("; it no longer opens on login" if res["login_entry_removed"] else "")
+                      + ". It stays off, even after `dinoguard install`.")
+        console.print("   Bring it back any time: dinoguard notch --autostart   (the guard itself keeps running)")
+        return 0
+    if not args.no_autostart and not args.foreground:
+        notch_os.unremove()                      # starting it (or --autostart) means you want it back
     if args.no_autostart:
         removed = notch_os.disable_autostart()
         console.print("✔ notch will no longer open on login" if removed else "notch was not set to open on login")
