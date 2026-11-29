@@ -301,6 +301,14 @@ class Notch:
         self.menu.add_command(label="Hide for 10 min", command=self.hide)
         self.menu.add_separator()
         self.menu.add_command(label="Quit", command=self.root.destroy)
+        self.menu.add_command(label="Remove (don't open on login)", command=self.remove)
+
+    def remove(self):
+        """Close for good: no login entry, and `dinoguard install` won't bring it back (`dinoguard notch` will)."""
+        from . import notch_os
+        notch_os.disable_autostart()
+        notch_os.removed_marker().write_text("removed from the notch menu", encoding="utf-8")
+        self.root.destroy()
 
     def _popup(self, e):
         try:
@@ -311,10 +319,23 @@ class Notch:
     # ---- loop ------------------------------------------------------------------------------------
 
     def _loop(self):
+        self._ticks = getattr(self, "_ticks", 0) + 1
+        if self._ticks % max(1, 1000 // self.frame_ms) == 0 and self._stop_requested():
+            self.root.destroy()                         # `dinoguard notch --remove` / uninstall asked us to close
+            return
         try:
             self.frame()
         finally:                                        # ~60 fps only while easing, else 20 fps
             self._job = self.root.after(16 if self.anim else self.frame_ms, self._loop)
+
+    @staticmethod
+    def _stop_requested() -> bool:
+        from .notch_os import stop_file
+        p = stop_file()
+        if p.exists():
+            p.unlink(missing_ok=True)
+            return True
+        return False
 
     def start(self):
         self._loop()
@@ -327,6 +348,8 @@ def run(fps: int = 20, max_seconds: float | None = None) -> int:
     if lock is None:
         print("dinoguard notch is already running.")
         return 0
+    from .notch_os import stop_file
+    stop_file().unlink(missing_ok=True)                 # a stale request from when no notch was running
     root = tk.Tk()
     root.title("DinoGuard")
     notch = Notch(root, fps=fps)

@@ -44,6 +44,14 @@ file-path field names). Deep Agents Code fails open on hook errors (no option to
     limit, and a clear "cut off" error. `reviewer setup --key-stdin` shows a hidden prompt and confirms the key is
     saved. The README marks untested integrations as beta. Reviewer verified live with Gemini 2.5 Flash: it allowed
     an on-task read of the hosts file and denied an off-task read of an SSH key.
+  - 0.1.3:
+    - Installing opens the floating notch and adds its login entry (skipped in CI, without a display, or with
+      `--no-notch`).
+    - `dinoguard notch --remove`, or right-click → Remove, closes it and keeps it off, even after `install`;
+      `dinoguard notch` brings it back. Uninstalling also closes a running notch.
+    - The dino stops sprinting once the agent goes idle.
+    - On Windows, `no-read-outside-project` treats `%TEMP%` like `/tmp`, so temp-folder reads no longer wait on the
+      reviewer.
 
 ## Phase 12 — Inventory gaps, local core ✅ (2026-11-26, CLAUDE.md §17.1–17.8)
 Added after the 2026-11-26 feature inventory. Tests: `tests/test_inventory_data.py`, `tests/test_inventory_audit.py`,
